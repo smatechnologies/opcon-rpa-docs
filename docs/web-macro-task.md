@@ -192,6 +192,8 @@ A browser only opens a new tab for a click it believes a person made, so a recor
 
 This has its own page — see [Native Clicks in Web Macros](./web-macro-native-clicks.md).
 
+**Block popups**, on the **Main settings** tab under **Browser options**, blocks every tab or window a page opens itself, not only pop-up windows. That includes links that open in a new tab and windows a site opens from a button. Tabs you open yourself with **New tab** or **Open link in new tab** are not affected. Banking and line-of-business sites often open a form, a statement, or a login step in a new window, so leave **Block popups** off unless you know the site opens windows you want to ignore. A task run from OpCon uses the new setting from its next run. To see the change when you record or play the task in the editor, restart the Tray Client.
+
 ## Troubleshooting
 
 | Symptom | Cause | What to do |
@@ -202,7 +204,9 @@ This has its own page — see [Native Clicks in Web Macros](./web-macro-native-c
 | A step inside a frame is never found | The step uses **By search**, which ignores frames | Switch to **Relative** and set **Frame path:** |
 | A task runs far slower than the process takes by hand | The default fixed pauses on every step | Lower them with **Set wait for all actions** |
 | A long-running task fails at the same point every time, about an hour in | The runtime limit on background tasks | See [Background tasks have a runtime limit](./troubleshooting-opcon-rpa.md#background-tasks-have-a-runtime-limit) |
-| Playback acts on the wrong tab, or a pop-up breaks the run | The task predates 1.2.0, or the page opens and closes windows in a way the recording did not capture | Browser tabs were only modelled properly in 1.2.0, so re-record a task made on an earlier version. If the task was recorded on 1.2.0, check the tab steps against what the page actually does — a page that opens a window and closes it again can leave a step that closes the wrong tab. Delete or disable that step, or record that part again |
+| A click that should open a new tab or window does nothing | **Block popups** is on, so the page's window was refused | Clear **Block popups** on the **Main settings** tab, under **Browser options**, then save the task. To record or play it in the editor, restart the Tray Client first |
+| Playback acts on the wrong tab, or a pop-up breaks the run | The task predates 1.2.0, or the page opens and closes windows in a way the recording did not capture | Browser tabs were first handled correctly in 1.2.0, so re-record a task made on an earlier version. If the task was recorded on 1.2.0 or later, check the tab steps against what the page actually does — a page that opens a window and closes it again can leave a step that closes the wrong tab. Delete or disable that step, or record that part again |
+| Playback hangs, with no error and no timeout, after a step that opens more than one window | The Agent is earlier than 1.3.1. Earlier versions handled only the first window that a single step opened | Update the RPA Agent to 1.3.1 or later. Each recorded tab step is then matched to the windows in the order they opened |
 | A **Print page** step fails with `Printer '<name>' writes to a file. Set the output file on the Print step.` | The printer saves to a file, such as Microsoft Print to PDF, and the step has no output file | Open the step and enter a full path in the **Output file** group. See [Print page](#print-page) |
 | A step that saves or reads a file fails with `Could not impersonate credential with id '…'` | The step's credential cannot sign in, for example a **Local login** credential whose password changed | Update the credential's password, or select a different credential on the step. See [Credentials on file steps](#credentials-on-file-steps) |
 | A **Take screenshot** or **Print page** step that used to succeed now fails | The step now fails when its file is not written. Earlier versions reported success with no file | Read the reason in the task output, which names the file. Grant the account access to the folder, or set a **Credential:** on the step for a network share |
@@ -223,7 +227,7 @@ Yes — steps can be reordered, disabled, and edited individually. You cannot *a
 Yes. Typing credentials is recorded like any other typing, and a browser sign-in prompt is recorded as an **Authenticate** step. Use a masked value or an RPA credential rather than putting a password in a recorded field.
 
 **Can it handle a site that opens pop-ups?**
-Usually. Tab and window handling is recorded, and clicks that open windows are replayed as real mouse input. Review the recorded tab steps before relying on the task, and test it end to end — a page that opens and closes windows on its own is the case most likely to need a step adjusted. See [Native Clicks in Web Macros](./web-macro-native-clicks.md).
+Usually. Tab and window handling is recorded, and clicks that open windows are replayed as real mouse input. Starting with 1.3.1, a step that opens several windows at once plays back too, with each recorded tab step matched to the windows in the order they opened. Review the recorded tab steps before relying on the task, and test it end to end — a page that opens and closes windows on its own is the case most likely to need a step adjusted. See [Native Clicks in Web Macros](./web-macro-native-clicks.md).
 
 **Can it read a table off a page?**
 Yes, with **Extract table**, which can follow pagination. Its output goes to a file or the task output rather than to a variable.

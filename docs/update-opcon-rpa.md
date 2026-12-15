@@ -37,6 +37,16 @@ You need:
 
 Read the entry for the version you are updating to **before** running the installer. Each entry tells you whether the ACS plugin must be updated and whether any post-update work is required.
 
+### 1.3.1
+
+| Topic | What to know |
+|-------|-------------|
+| ACS plugin update | **Not required.** A 1.3.1 Agent works with the plugin you already have |
+| Removed files | **`AutoMapper.dll` and `AutoMapper.xml` are deleted** from `C:\Program Files\RPAAgent\TrayClient`. Update any application allow-list, antivirus exclusion, or monitoring rule that names them |
+| Robot Tasks saved in 1.3.0 | **Re-save a task that nests a non-RPA activity.** A task saved in 1.3.0 that contains a non-RPA activity, such as a custom or third-party activity, inside another activity keeps the execution mode it was saved with until you open it in the editor and select **Save and Publish**. Then it stays in the foreground. If the OpCon job that runs it is set to a specific version, change the job to the new version or to **Use latest**. See [Check the execution mode while you build](./robot-task-rpa.md#check-the-execution-mode-while-you-build) |
+| Stored task secrets | **Kept when a task is saved.** A stored password or user name that the Agent cannot decrypt is left as stored, and the Agent logs a warning. See [A task secret is left as stored when the task is saved](./troubleshooting-opcon-rpa.md#a-task-secret-is-left-as-stored-when-the-task-is-saved) |
+| Downgrade | **Not supported below 1.3.0.** As with 1.3.0, once 1.3.0 or later has started, an earlier version refuses to open the database. Back up `DataCache` before you update. See [Back Up and Restore the Database](./rpa-backup-restore.md) |
+
 ### 1.3.0
 
 :::warning Update allow-lists and security rules for the renamed program files
@@ -213,6 +223,12 @@ On a Full mode Agent, the installer also registers the Tray Client to start auto
 ## Step 6 — Apply post-update tasks for your version
 
 After the service and Tray Client are running, apply any version-specific tasks listed in the [update considerations](#update-considerations) for the version you just installed.
+
+If you updated to 1.3.1:
+
+- Confirm that no application allow-list, antivirus exclusion, or monitoring rule still names `AutoMapper.dll` or `AutoMapper.xml`. See the [1.3.1 considerations](#131).
+- Open in the editor, and save and publish again, any Robot Task saved in 1.3.0 that contains a non-RPA activity inside another activity. If the OpCon job that runs it is set to a specific version, change the job to the new version or to **Use latest**. See the [1.3.1 considerations](#131).
+- Search the Agent log for `could not be migrated` after you save tasks, and re-enter the value on any task it names. See [A task secret is left as stored when the task is saved](./troubleshooting-opcon-rpa.md#a-task-secret-is-left-as-stored-when-the-task-is-saved).
 
 If you updated to 1.3.0:
 

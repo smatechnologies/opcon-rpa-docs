@@ -131,6 +131,28 @@ To resolve it, open the task, set an execution user, and save it. Saving is what
 
 This affects every installation, so an existing task can start failing on a host that has not otherwise changed. See [Update - OpCon RPA Agent and ACS plugin](./update-opcon-rpa.md#120).
 
+## A task secret is left as stored when the task is saved
+
+When you save or import a task, the RPA Agent re-encrypts the secrets the task stores, such as passwords, user names, and proxy settings, with its own encryption. Starting with 1.3.1, a value the Agent cannot decrypt is left exactly as stored, and the Agent's log records a warning:
+
+`Task <task id>: '<field>' holds a value that is not VisualCron-encrypted and could not be migrated; it has been left as stored. If the task cannot use it, re-enter the value on the task and save. (CON-2239)`
+
+`<field>` names the setting that holds the value. Earlier versions replaced such a value with an encrypted empty value, so the original was lost.
+
+The warning does not always mean the task is broken. Some stored values are still readable when the task runs. If the task works, no action is needed.
+
+If the task cannot use the value, re-enter it. When the value is the task's execution user, a run of the task can fail with `The execution user configured on this task cannot be read, so there is no identity to run it as.` followed by the likely cause.
+
+If the setting is the execution user, select the credential again in the task's Execution Context, then save the task. See [Execution Context](./robot-task-rpa.md#execution-context).
+
+To re-enter any other stored value, complete the following steps:
+
+1. Open the task named in the warning.
+2. Enter the value again in the setting named in the warning.
+3. Save the task.
+
+The task stores the value again with the Agent's encryption, and the warning does not appear the next time the task is saved.
+
 ## A task is refused on a Background only Agent {#a-task-is-refused-on-a-background-only-agent}
 
 When an Agent installed in Background only mode receives a task it cannot run, it does not start it. The task ends with the status **Aborted** within seconds, and the reason is recorded as the task's result text. Every reason starts with `This Agent is installed in Background only mode`. For what such an Agent runs, see [Background only Agent mode](./rpa-background-only-mode.md#what-a-background-only-agent-runs).

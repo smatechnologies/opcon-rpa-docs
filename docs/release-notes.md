@@ -12,6 +12,79 @@ tags:
 
 ## Fall 26
 
+### 1.3.1
+
+**Released:** 2026 December
+
+**NOTE**: This release does not require an ACS Plugin DLL update. The update removes `AutoMapper.dll` and `AutoMapper.xml`, so update any application allow-list, antivirus exclusion, or monitoring rule that names them. As with 1.3.0, you cannot downgrade to a version earlier than 1.3.0. See [Upgrade and Compatibility](#upgrade-and-compatibility-131).
+
+
+#### Summary
+
+Release 1.3.1 fixes stored task secrets being erased when a task is saved, Web Macro playback hanging when one step opens more than one window, List variables from the variable editor failing in List activities, and a browser engine crash when a pop-up closes. It also keeps a Robot Task in the foreground when it contains an activity the editor cannot check, removes a vulnerable third-party library, and removes unused Managed Service Account sign-in code. Apart from the allow-list and re-save steps under [Upgrade and Compatibility](#upgrade-and-compatibility-131), no configuration change is required.
+
+#### RPA Agent & Tray Client
+
+##### What's New
+
+- **CON-2239: Saving a Task No Longer Erases a Stored Secret the Agent Cannot Decrypt** When the Agent saves or imports a task, it re-encrypts the task's stored secrets, such as passwords and user names, with its own encryption. Previously, the Agent replaced a value it could not decrypt with an encrypted empty value, and the original was lost. The Agent now leaves the value as stored and logs a warning that names the task and the field. Values stored by an Agent earlier than 1.2.0, which the Agent can still read, are no longer erased. For more information, see [A task secret is left as stored when the task is saved](./troubleshooting-opcon-rpa.md#a-task-secret-is-left-as-stored-when-the-task-is-saved).
+
+- **CON-2140: Unused Managed Service Account Sign-In Removed** Unused code for signing a credential in as a Managed Service Account is removed. No setting used it, so credentials sign in as before.
+
+##### Why This Matters
+
+Saving a task no longer destroys a password or user name that cannot be recovered afterwards. A value the Agent cannot decrypt is reported in the Agent's log instead of disappearing.
+
+#### Background Execution
+
+##### What's New
+
+- **CON-2331: Activities the Editor Cannot Check Keep a Robot Task in the Foreground** Previously, the Agent treated a non-RPA activity placed inside the Then, Else, or Body of another activity as empty. Non-RPA activities include custom and third-party activities, and standard workflow activities such as If or While added by editing the task's XAML. The task could then run in the background, where an activity that needs the desktop fails. Such an activity now keeps the task in the foreground, and the indicator above the workflow designer names it with the reason **not an RPA activity, so it cannot be checked**. A task saved in 1.3.0 keeps the execution mode it was saved with until you open it in the editor and select **Save and Publish**. If the OpCon job that runs it is set to a specific version, change the job to the new version or to **Use latest**. For more information, see [Check the execution mode while you build](./robot-task-rpa.md#check-the-execution-mode-while-you-build).
+
+##### Why This Matters
+
+A Robot Task runs in the background only when every activity in it is known to be background-safe, including activities nested inside other activities.
+
+#### Robot Task Activities and Variables
+
+##### What's New
+
+- **CON-2579: List Variables from the Variable Editor Work in List Activities** A List variable created or edited in the variable editor failed in every List activity, in foreground and background runs, with `There is an error in XML document (0, 0)` and `There is no Unicode byte order mark. Cannot switch to Unicode.` List activities now read these variables, including ones saved before the update. You do not need to edit or save the variables again. Lists created in a task with **List - Create** were not affected.
+
+##### Why This Matters
+
+List variables defined once in the variable editor can be used by every List activity again, without recreating them inside each task.
+
+#### Web Automation
+
+##### What's New
+
+- **CON-2260: Playback No Longer Hangs When One Step Opens Several Windows** When a single step on a page opened more than one window, Web Macro playback, and playback in a Robot Task's web browser, hung: the run never finished, and the step timeout did not end it. Playback now opens every window and matches each recorded tab step to the windows in the order they opened. For more information, see [Web Macro](./web-macro-task.md).
+
+- **CON-2813: The Browser No Longer Crashes When a Pop-Up Closes While Saving an Address** When a pop-up window closed while the browser was offering to save an address entered in a form, the browser engine crashed, and the recording or playback session was lost. The browser engine is updated to a version that fixes the crash.
+
+##### Why This Matters
+
+Web Macros for sites that open several windows at once, such as a sign-in that opens two windows, can be recorded and played back. A pop-up that closes at the wrong moment no longer ends the session.
+
+#### Upgrade and Compatibility {#upgrade-and-compatibility-131}
+
+Read these before you update. They are covered in full in [Update - OpCon RPA Agent and ACS plugin](./update-opcon-rpa.md#131).
+
+- **CON-2975: AutoMapper Files Removed** The update deletes `AutoMapper.dll` and `AutoMapper.xml` from `C:\Program Files\RPAAgent\TrayClient`. Update any application allow-list, antivirus exclusion, or monitoring rule that names them.
+
+- **CON-2331: Re-Save Robot Tasks Saved in 1.3.0 That Nest a Non-RPA Activity** A Robot Task saved in 1.3.0 that contains a non-RPA activity inside another activity keeps the execution mode it was saved with until you open it in the editor and select **Save and Publish**. If the OpCon job that runs it is set to a specific version, change the job to the new version or to **Use latest**. Tasks saved before 1.3.0 are not affected, because they run in the foreground.
+
+- **Do Not Downgrade Below 1.3.0** As with 1.3.0, once 1.3.0 or later has started, an earlier version refuses to open the database. See [Back Up and Restore the Database](./rpa-backup-restore.md).
+
+#### Security
+
+- **CON-2975: AutoMapper Removed** AutoMapper, which had a denial-of-service vulnerability (GHSA-gpwp-5797-mjff, CVE-2026-128081), is removed. Scan Document tasks work as before.
+
+##### Why This Matters
+
+Third-party components are current, keeping OpCon RPA aligned with supported and secure component versions.
+
 ### 1.3.0
 
 **Released:** 2026 November
