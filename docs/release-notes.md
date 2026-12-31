@@ -10,6 +10,65 @@ tags:
 
 # OpCon RPA Release Notes
 
+## Winter 27
+
+### 1.3.2
+
+**Released:** 2027 January
+
+**NOTE**: This release does not require an ACS Plugin DLL update. To change an Agent between Full and Background only mode, you now uninstall it with `PREPAREMODECHANGE=1`. **Do not downgrade from 1.3.2**: once 1.3.2 has started, an earlier version refuses to open the database and its service does not start. **We strongly recommend making a backup of the database before you update**, because this release changes how the encryption key is protected. See [Upgrade and Compatibility](#upgrade-and-compatibility-132).
+
+
+#### Summary
+
+Release 1.3.2 strengthens how the RPA Agent protects the secrets it stores. The API token is kept only as a one-way hash, the encryption key can be opened only by the Agent's own service account, and access to the database folder is limited to administrators and the service account. The credential provider's log moves out of the Windows folder and no longer records user names. The release also adds an uninstall option for changing the Agent mode, and makes **Get Files** and **Get Folders** report how many items they found.
+
+#### RPA Agent & Tray Client
+
+##### What's New
+
+- **CON-2360: API Token Stored Only as a One-Way Hash** The Agent now stores only a hash of the API token instead of an encrypted copy, and the token cannot be read back from the database. The token you already use keeps working. A stored token that cannot be converted is deleted, and the Agent log says to generate a new one. For more information, see [The API token stops working after the update to 1.3.2](./troubleshooting-opcon-rpa.md#api-token-deleted).
+
+- **CON-2657: Encryption Key and Database Folder Restricted** The key that encrypts stored credentials can now be opened only by the account the RPA Agent service runs as, and `DataCache` is limited to SYSTEM and Administrators, plus the service account on a Background only Agent. For more information, see [What the installer changes on the machine](./rpa-permissions.md#what-the-installer-changes-on-the-host).
+
+- **CON-3254: Old Copies of the Token and Key Overwritten** When the update replaces the stored API token and encryption key, it also overwrites the old copies in the database file.
+
+- **CON-3253: Change the Agent Mode and Keep Your Tasks** An uninstall given `PREPAREMODECHANGE=1` prepares the encryption key so that the Agent can be installed again in the other mode with its tasks and credentials. For more information, see [Change an Agent's mode](./rpa-background-only-mode.md#switch-modes).
+
+- **CON-2926: Credential Provider Log Moved, Without User Names** The credential provider of a Full mode Agent wrote its log to `C:\Windows\System32\log`, including the user names and domains it signed in. The log is now with the other OpCon RPA logs, contains no user names or domains, and is deleted after 14 days. For more information, see [Where the logs are](./troubleshooting-opcon-rpa.md#where-the-logs-are).
+
+- **CON-2926: Sign-In Fixed for Long Domain Names** A session sign-in or unlock could fail when the domain name was 16 characters or longer. These sign-ins now work.
+
+- **CON-3226: Program Files Report the Correct Product Version** Five OpCon RPA program files showed a **Product version** of 1.0.0 in their Windows properties. They now show the OpCon RPA version.
+
+##### Why This Matters
+
+Stored credentials and the API token are better protected from other accounts on the RPA host.
+
+#### Robot Task Activities and Variables
+
+##### What's New
+
+- **CON-2551: Get Files and Get Folders Report How Many Items They Found** A search that matched nothing reported success and left no other trace, so a wrong mask looked like a correct run. Both activities now write the number of matches, the mask, and the folder to the task log. For more information, see [See how many files or folders matched](./rpa-wildcard-matching.md#see-how-many-matched).
+
+##### Why This Matters
+
+You can tell a wrong mask or an empty folder from a correct run by reading the task log.
+
+#### Upgrade and Compatibility {#upgrade-and-compatibility-132}
+
+Read these before you update. They are covered in full in [Update - OpCon RPA Agent and ACS plugin](./update-opcon-rpa.md#132).
+
+- **CON-2360, CON-2657: Back Up the Database First** The update changes how the encryption key is protected and replaces the stored API token with a hash, and neither change can be undone. Back up the `DataCache` folder and `appsettings.json` before you run the installer. See [Back up the database](./rpa-backup-restore.md#back-up-the-database).
+
+- **CON-2657: Access to the Database Folder** A backup program or script that reads `C:\Program Files\RPAAgent\DataCache` without administrator rights stops working. The backup procedure has changed for the same reason. See [Back Up and Restore the Database](./rpa-backup-restore.md).
+
+- **CON-2657, CON-3253: Changing the Agent Mode** After an uninstall without `PREPAREMODECHANGE=1`, the Agent does not start in the other mode. A backup taken in 1.3.2 opens only in the mode it was taken in.
+
+- **CON-2926: Restart, and Delete the Old Logs** Restart a Full mode machine after the update, so that Windows loads the new credential provider. The update leaves the old log files in `C:\Windows\System32\log`, and you can delete them.
+
+- **Do Not Downgrade from 1.3.2** The way back to an earlier version is a backup taken before the update.
+
 ## Fall 26
 
 ### 1.3.1

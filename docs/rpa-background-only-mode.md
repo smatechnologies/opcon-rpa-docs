@@ -195,9 +195,9 @@ Look there, not in your own `%TEMP%` folder, when you collect diagnostics for a 
 
 ## Change an Agent's mode {#switch-modes}
 
-An upgrade always keeps the installed mode. To change modes, uninstall the RPA Agent and install it again with the other mode. An upgrade given a different `AGENTMODE` is refused and changes nothing:
+An upgrade always keeps the installed mode. To change modes and keep your tasks, uninstall the RPA Agent from a command prompt with `PREPAREMODECHANGE=1`, and then install it again with the other mode. An upgrade given a different `AGENTMODE` is refused and changes nothing:
 
-> RPA Agent *version* is installed in *installed mode* mode and upgrades keep it, but AGENTMODE=*new mode* was given. To change modes, uninstall and install again. To keep *installed mode*, upgrade without AGENTMODE.
+> RPA Agent *version* is in *installed mode* mode and upgrades keep it. To change to *new mode* and keep your tasks, uninstall with msiexec /x and PREPAREMODECHANGE=1, then install again. To keep *installed mode*, upgrade without AGENTMODE.
 
 In the message, *version* is the version of the installer you ran, not the installed one.
 
@@ -205,20 +205,33 @@ Do not change the service account in Windows Services or with `sc config` instea
 
 The uninstall keeps the `DataCache` folder, which holds the tasks and their versions, drafts, credentials, user variables, and the API token, so OpCon keeps its connection to the Agent as long as the **Https Url** is the same after you reinstall. The uninstall removes `appsettings.json`, with any setting you changed in it, and `Certs\OpCon.RPAAgent.pfx`, the Agent's HTTPS certificate file, including one you replaced it with.
 
-:::note
-Before you uninstall, back up the Agent as described in [Back Up and Restore the Database](./rpa-backup-restore.md).
+:::warning Do not uninstall from Programs and Features to change modes
+Starting in 1.3.2, only the service account of the installed mode can open the key that encrypts the Agent's stored credentials. `PREPAREMODECHANGE=1` makes the key available to the other mode. After an uninstall without it, the Agent does not start in the other mode. To recover, see [The Agent does not start because it cannot open its encryption key](./troubleshooting-opcon-rpa.md#agent-does-not-start-encryption-key).
 :::
+
+Before you uninstall, back up the Agent as described in [Back Up and Restore the Database](./rpa-backup-restore.md). You need the `RPAAgent_x.y.z.msi` installer for the version that is installed.
 
 To switch an Agent to the other mode, complete the following steps:
 
 1. Note every setting you have changed in `C:\Program Files\RPAAgent\appsettings.json`, such as the **Https Url**.
-2. In **Programs and Features**, uninstall the entry named **RPA Agent** followed by the installed version number.
-3. Install the RPA Agent, selecting the other mode. See [Step 4 of the installation](./installation-opcon-rpa.md#step-4--install-the-rpa-agent).
-4. Apply the settings you noted in step 1 to the new `appsettings.json`, one setting at a time, and restart the RPA Agent service.
-5. If you set your own HTTPS certificate, run the installer for the installed version and select **Repair**.
-6. Open the Tray Client and confirm your tasks are listed.
+2. Open an elevated command prompt in the folder that holds the installer.
+3. Run the following command, with the installed version in the file name. If the uninstall stops with a message, see [The uninstall stops when PREPAREMODECHANGE=1 is given](./troubleshooting-opcon-rpa.md#uninstall-stops-preparemodechange).
+
+    ```
+    msiexec /x RPAAgent_x.y.z.msi PREPAREMODECHANGE=1
+    ```
+
+4. Install the RPA Agent, selecting the other mode. See [Step 4 of the installation](./installation-opcon-rpa.md#step-4--install-the-rpa-agent).
+5. Apply the settings you noted in step 1 to the new `appsettings.json`, one setting at a time, and restart the RPA Agent service.
+6. If you set your own HTTPS certificate, run the installer for the installed version and select **Repair**.
+7. Open the Tray Client and confirm your tasks are listed.
+8. Back up the Agent again. A backup taken in the old mode does not open in the new one.
 
 The Agent runs in the new mode with its tasks and credentials.
+
+:::note Install the other mode soon after the uninstall
+From the uninstall until the new Agent first starts, any account on the machine that can read the `DataCache` folder can open the key. During that time the folder is limited to SYSTEM and Administrators, plus any account you gave its own permission.
+:::
 
 :::caution Do not copy the old appsettings.json over the new one
 The old file names the old mode in its `AgentMode` setting. The Agent refuses to start when that setting does not match its service account.
@@ -245,7 +258,7 @@ Before you schedule work on the Agent, update its tasks:
 ## FAQs
 
 **Can I change an Agent's mode without uninstalling it?**
-No. An upgrade keeps the installed mode and refuses a different `AGENTMODE`. Uninstall and install again. Your tasks and credentials stay on the machine. See [Change an Agent's mode](#switch-modes).
+No. An upgrade keeps the installed mode and refuses a different `AGENTMODE`. Uninstall with `PREPAREMODECHANGE=1` and install again. Your tasks and credentials stay on the machine. See [Change an Agent's mode](#switch-modes).
 
 **Does somebody have to be signed in to the machine for tasks to run?**
 No. A Background only Agent runs every task in the background, and the Tray Client does not need to be running. You do not need an RDP login user.

@@ -37,6 +37,24 @@ You need:
 
 Read the entry for the version you are updating to **before** running the installer. Each entry tells you whether the ACS plugin must be updated and whether any post-update work is required.
 
+### 1.3.2
+
+:::warning Back up the database before you update to 1.3.2
+We strongly recommend making a backup of the database before this update. The first time 1.3.2 starts, it changes how the key that encrypts your stored credentials is protected, and it replaces the stored API token with a one-way hash. Neither change can be undone. If something goes wrong, a backup taken before the update is the only way to get your tasks and credentials back.
+
+Follow [Step 2](#step-2--back-up-your-settings-and-database), and confirm the copy contains `SQLiteStorage.db` before you run the installer.
+:::
+
+| Topic | What to know |
+|-------|-------------|
+| ACS plugin update | **Not required.** A 1.3.2 Agent works with the plugin you already have |
+| API token | **Keeps working.** The Agent now stores only a one-way hash of it. If OpCon cannot connect after the update, see [The API token stops working after the update to 1.3.2](./troubleshooting-opcon-rpa.md#api-token-deleted) |
+| `DataCache` permissions | **Limited to SYSTEM and Administrators**, plus the service account on a Background only Agent. A backup program or script that reads `C:\Program Files\RPAAgent\DataCache` as any other account stops working. Run it as an administrator, or give its account its own permission on the folder. A permission given to Users, Authenticated Users, or Everyone is removed at the next update or repair |
+| Changing the Agent mode | **Needs a new uninstall option.** To change an installed Agent between Full and Background only, uninstall it with `PREPAREMODECHANGE=1`. After an uninstall without it, the Agent does not start in the other mode. See [Change an Agent's mode](./rpa-background-only-mode.md#switch-modes) |
+| Restart | **Restart a Full mode machine after the update.** Windows can keep the previous credential provider loaded until then |
+| Credential provider log | **Moved** from `C:\Windows\System32\log` to `C:\ProgramData\Continuous\OpCon RPAAgent\Logs\CredentialProvider`. The update leaves the old files, which can contain user names and domains. See [Step 6](#step-6--apply-post-update-tasks-for-your-version) |
+| Downgrade | **Not supported.** Once 1.3.2 has started, an earlier version refuses to open the database. See [Return to an earlier version](./rpa-backup-restore.md#return-to-an-earlier-version) |
+
 ### 1.3.1
 
 | Topic | What to know |
@@ -157,13 +175,10 @@ For 1.2.0 and every later version this step is not optional. The database record
 
 To back up your RPA Agent settings and database, complete the following steps:
 
-1. Confirm the RPA Agent service is stopped, as in [Step 1](#step-1--stop-the-rpa-agent-service-and-tray-client). Stopping writes to the database is what makes the copy consistent.
-2. Open File Explorer, type or paste `C:\Program Files\RPAAgent` into the address bar, and press Enter.
-3. Right-click **appsettings.json** and select **Copy**. Paste the copy into a safe folder.
-4. Right-click the **DataCache** folder and select **Send to** > **Compressed (zipped) folder**. Take the whole folder rather than the database file alone — it can hold companion files for a transaction in progress.
-5. Rename the zip to include the version you are updating from, such as `rpa_backup_1.1.0.zip`, and copy it somewhere off the RPA host.
+1. Copy the **DataCache** folder, following [Back up the database](./rpa-backup-restore.md#back-up-the-database). Skip the step that starts the RPA Agent service again.
+2. Copy `C:\Program Files\RPAAgent\appsettings.json` to the same place as the backup.
 
-For the full procedure, including how to restore a backup and how to return to an earlier version, see [Back Up and Restore the Database](./rpa-backup-restore.md).
+You have what you need to return to the version you are updating from. See [Return to an earlier version](./rpa-backup-restore.md#return-to-an-earlier-version).
 
 ## Step 3 — Update the ACS plugin (only if required)
 
@@ -224,6 +239,13 @@ On a Full mode Agent, the installer also registers the Tray Client to start auto
 
 After the service and Tray Client are running, apply any version-specific tasks listed in the [update considerations](#update-considerations) for the version you just installed.
 
+If you updated to 1.3.2:
+
+- Restart the machine if the Agent is in Full mode
+- After the restart, delete the old credential provider logs, the files named `log_interactivelogonCP<yyyymmdd>.txt` in `C:\Windows\System32\log`. A machine that has only ever had a Background only Agent has none
+- Confirm that any backup program or script that reads the `DataCache` folder still works. See the [1.3.2 considerations](#132)
+- Keep the backup you took in Step 2 until you are satisfied with the update. It is the only way back to the earlier version. Then delete it, or keep it where only administrators can read it
+
 If you updated to 1.3.1:
 
 - Confirm that no application allow-list, antivirus exclusion, or monitoring rule still names `AutoMapper.dll` or `AutoMapper.xml`. See the [1.3.1 considerations](#131).
@@ -252,13 +274,16 @@ If you updated to 1.0.2:
 ## FAQs
 
 **Do I need to update the ACS plugin every time I update OpCon RPA?**
-No. Check the update considerations for the version you are installing. Versions 1.0.1, 1.1.0, and 1.2.0 required an ACS plugin update; version 1.0.2 did not. For 1.3.0 the update is recommended but not required.
+No. Check the update considerations for the version you are installing. Versions 1.0.1, 1.1.0, and 1.2.0 required an ACS plugin update; versions 1.0.2, 1.3.1, and 1.3.2 did not. For 1.3.0 the update is recommended but not required.
 
 **Can I go back to 1.1.0 after updating to 1.2.0?**
 Not without restoring a backup. Once 1.2.0 has started, the database is stamped as 1.2.0 and 1.1.0 refuses to open it — its service will not start. Restore the `DataCache` folder from a backup taken before the update, and re-enter any credential added or changed since.
 
 **Can I go back to 1.2.x after updating to 1.3.0?**
 Not without restoring a backup, for the same reason: once 1.3.0 has started, 1.2.x refuses to open the database. Uninstall 1.3.0, install the earlier version, and restore the `DataCache` folder from a backup taken before the update. See [Back Up and Restore the Database](./rpa-backup-restore.md).
+
+**Can I go back to 1.3.1 or 1.3.0 after updating to 1.3.2?**
+Not without restoring a backup taken before the update. See [Return to an earlier version](./rpa-backup-restore.md#return-to-an-earlier-version).
 
 **Can I switch an existing Agent to Background only mode by updating it?**
 No. An update keeps the installed mode. See [Switch modes](./rpa-background-only-mode.md#switch-modes).

@@ -333,7 +333,7 @@ The edit credentials window shows information from your current Windows session.
 Your credentials are secured through several layers:
 
 1. **Secure transmission:** Credentials are sent to the RPA Agent service on the local machine over an encrypted channel that authenticates you with your Windows session. They never leave the host.
-2. **Encryption:** Your username and password are encrypted with a randomly generated key created the first time you started RPA. The key itself is protected by Windows so that it can only be used on that machine.
+2. **Encryption:** Your username and password are encrypted with a randomly generated key created the first time you started RPA. The key itself is protected by Windows so that it can only be used on that machine and, starting in 1.3.2, only by the account the RPA Agent service runs as.
 3. **GUID reference:** Internally, RPA references you only by a GUID (unique identifier). Robot tasks and Execution Contexts hold the GUID, not your password.
 4. **One-time entry:** After initial setup, you do not need to enter your password again when creating additional Execution Contexts.
 

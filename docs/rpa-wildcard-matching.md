@@ -102,6 +102,17 @@ With **OR**, only the conditions you selected count. A folder passes when it mee
 The **Folder filter** window opens and saves again starting in 1.3.0. In earlier versions it failed to open, so a **Get Folders** activity could not be configured. A filter set to **OR** with only one size condition selected also let every folder through; it now keeps only the folders that meet that condition.
 :::
 
+### See how many files or folders matched {#see-how-many-matched}
+
+Starting in 1.3.2, **Get Files** and **Get Folders** each write a line to the task log with the number of matches:
+
+`(<activity name>): Found 3 file(s) matching 'statement-*.pdf' in 'C:\inbox'`
+
+- The line shows the mask and folder after variables are replaced, so it shows what was searched
+- A search that finds nothing still reports success. Look for `Found 0` to tell a wrong mask or an empty folder from a correct run
+- The line ends with `(other filters applied)` when the filter has another setting that can lower the count, such as a size, date, or exclude setting
+- A **Test run** in the workflow designer does not show the line
+
 ### The FILE(Exists) variable
 
 `{FILE(Exists|<path>)}` returns `True` when the file exists and `False` when it does not. A wildcard in the file name part of the path makes it return `True` when at least one file in that folder matches, for example `{FILE(Exists|C:\inbox\statement-####.pdf)}`. The form that takes a credential, `{FILE(Exists|<path>|<credential id>)}`, matches the same way.

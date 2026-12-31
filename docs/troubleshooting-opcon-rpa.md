@@ -27,8 +27,9 @@ Every OpCon RPA component logs under one root on the host, `C:\ProgramData\Conti
 | RPA Tray Client | `TrayClient\<username>` | `trayclient_log_<yyyymmdd>.txt` | One folder per signed-in user, since each session runs its own Tray Client |
 | Background host process — Web Macro, Scan Document, and Robot Tasks that run in the background | `HeadlessRunner\<execution user>` | `headless-<yyyymmdd>.log` | One folder per account a task runs as, because the host process runs as that account. Its task log events are also forwarded to the Agent's log |
 | Robot web browser — recording with **Use web browser**, and the **Web Browser** activities | `TrayClient\<username>` | `webbrowser_log_<yyyymmdd>.log` | Written to the folder of the user the browser runs as. Records the size of each message the browser exchanges, not the pages a task opens or the values it types |
+| Credential provider, on a Full mode Agent | `CredentialProvider` | `log_interactivelogonCP<yyyymmdd>.txt` | Records how a session was unlocked or signed in, without user names or domains. Before 1.3.2 this log was in `C:\Windows\System32\log` |
 
-Each component starts a new file every day, and also when the current file reaches 50 MB: the next file of the day carries a suffix, for example `log<yyyymmdd>_001.txt`. Each folder keeps its 14 newest files and deletes older ones, so the Agent and each Tray Client folder stay below about 700 MB. The limit for the background host applies per execution user's folder. The Robot web browser log is the exception: it starts a new file every day, with no size limit.
+Each component starts a new file every day, and also when the current file reaches 50 MB: the next file of the day carries a suffix, for example `log<yyyymmdd>_001.txt`. Each folder keeps its 14 newest files and deletes older ones, so the Agent and each Tray Client folder stay below about 700 MB. The limit for the background host applies per execution user's folder. The Robot web browser log and the credential provider log are the exceptions: each starts a new file every day, with no size limit. Credential provider log files older than 14 days are deleted.
 
 A log line written while a task is running starts with `(task <task id>/proc <process id>)`, after the timestamp and level. The Agent log and the background host log both carry it, so searching for the process ID follows one run across both. Timestamps include milliseconds.
 
@@ -175,6 +176,53 @@ The Agent checks its Agent mode against its service account every time it starts
 | `The Agent will not start: it is in Full mode but is running as` | The service account was changed by hand, or the `AgentMode` setting was removed from a Background only install, for example by copying an older `appsettings.json` over it | If `sc qc RPA.Agent` shows `NT SERVICE\RPA.Agent`, set `"AgentMode": "BackgroundOnly"` in `appsettings.json`. Otherwise, set the service back to Local System, or reinstall |
 | `The Agent will not start: "AgentMode" in appsettings.json is` | The `AgentMode` value is not `Full` or `BackgroundOnly` | Correct the value. An absent or empty value means Full |
 | `The Agent will not start: it is BackgroundOnly and cannot use the private key of the HTTPS certificate` | `appsettings.json` names your own HTTPS certificate by thumbprint, and the service account cannot read its private key | Grant `NT SERVICE\RPA.Agent` **Read** on the certificate's private key, or repair the RPA Agent install, which grants it for the configured thumbprint |
+
+## The Agent does not start because it cannot open its encryption key {#agent-does-not-start-encryption-key}
+
+Starting in 1.3.2, the key that encrypts the Agent's stored credentials can be opened only on the machine that created it, by the account the RPA Agent service runs as. When the Agent cannot open the key, the service stops and the Agent log records the reason. Nothing is deleted, and no new key is created.
+
+| Message starts with | Cause | What to do |
+|---|---|---|
+| `The encryption key was wrapped for NT AUTHORITY\SYSTEM (Full mode), but this Agent runs as` | The Agent was changed from Full to Background only without `PREPAREMODECHANGE=1`, or a backup taken in Full mode was restored | Go back to Full mode, as described below. If you restored a backup, you can restore one taken in Background only mode instead |
+| `The encryption key was wrapped for NT SERVICE\RPA.Agent (Background only mode), but this Agent runs as` | The Agent was changed from Background only to Full without `PREPAREMODECHANGE=1`, or a backup taken in Background only mode was restored | Go back to Background only mode, as described below. If you restored a backup, you can restore one taken in Full mode instead |
+| `The encryption key in DataCache\SQLiteStorage.db was wrapped with machine-scope DPAPI on another machine` | The database came from another machine | Restore a backup taken on this machine. To move tasks between machines, see [Importing and Exporting Tasks](./import-export-tasks-opcon-rpa.md) |
+| `The encryption key was wrapped for`, followed by `which this Agent runs as, but Windows could not unwrap it` | The database came from another machine, or the Windows profile of the service account is missing or damaged | Restore a backup taken on this machine, or restore the profile. For `NT SERVICE\RPA.Agent`, the profile is `C:\Windows\ServiceProfiles\RPA.Agent` |
+
+:::warning
+Some of these messages offer to remove `DataCache` to start fresh. That deletes every task, credential, and user variable on the Agent.
+:::
+
+To go back to the mode named in the message, complete the following steps:
+
+1. Note every setting you have changed in `C:\Program Files\RPAAgent\appsettings.json`, such as the **Https Url**. The uninstall removes the file.
+2. Uninstall the RPA Agent.
+3. Install the same version again, selecting the mode named in the message. See [Step 4 of the installation](./installation-opcon-rpa.md#step-4--install-the-rpa-agent).
+4. Apply the settings you noted in step 1 to the new `appsettings.json`, one setting at a time, and restart the RPA Agent service.
+5. Open the Tray Client and confirm your tasks are listed.
+
+The Agent runs with its tasks and credentials. To move it to the other mode, see [Change an Agent's mode](./rpa-background-only-mode.md#switch-modes).
+
+## The uninstall stops when PREPAREMODECHANGE=1 is given {#uninstall-stops-preparemodechange}
+
+An uninstall given `PREPAREMODECHANGE=1` prepares the Agent's encryption key for the other mode before it removes anything. If it cannot, it stops, and the RPA Agent stays installed:
+
+`The uninstall was stopped because PREPAREMODECHANGE=1 was given and the encryption key could not be prepared for a mode change: <reason>. RPA Agent is still installed. See the Agent log in C:\ProgramData\Continuous\OpCon RPAAgent\Logs\Agent. To uninstall without changing modes, leave out PREPAREMODECHANGE.`
+
+| Message or reason | What to do |
+|---|---|
+| `the account the service runs as cannot open the key` | Find the reason in the Agent log. See [The Agent does not start because it cannot open its encryption key](#agent-does-not-start-encryption-key) |
+| Any other reason | Confirm the **RPA Agent** service starts and stops in Windows Services, and run the command again. If it stops again, send the Agent log to Continuous support |
+| `PREPAREMODECHANGE '<value>' is not valid. Use 1, or leave it out.` | Set `PREPAREMODECHANGE` to `1` |
+
+After the uninstall stops, confirm the **RPA Agent** service is running, and start it if it is not.
+
+## The API token stops working after the update to 1.3.2 {#api-token-deleted}
+
+The update to 1.3.2 replaces the stored API token with a one-way hash, and the token you already use keeps working. If the Agent cannot convert the stored token, it deletes it, and OpCon can no longer connect to the Agent. The Agent log then records:
+
+`API key <id> could not be converted to a one-way hash (<reason>) and was deleted.`
+
+To resolve it, generate a new token and paste it into Solution Manager. See [Generate and apply the API token](./installation-opcon-rpa.md#5b-generate-and-apply-the-api-token). Tasks and credentials are not affected.
 
 ## FAQs
 

@@ -220,13 +220,13 @@ Type `<Default>`. Solution Manager requires a value before it lets you open the 
 It depends on the Agent mode you choose at install. A Full mode Agent runs as Local System, because it has to unlock and switch desktop sessions, which Windows restricts to Local System. A Background only Agent runs as `NT SERVICE\RPA.Agent`. See [Service Accounts and Permissions](./rpa-permissions.md#account-summary).
 
 **Do I have to grant the service account any rights myself?**
-In Full mode, no. Local System already holds every local privilege, so the installer changes no Windows rights and no folder permissions. In Background only mode, the installer grants the service account the folders the Agent itself needs. You grant it, or the computer account, the files, shares, and sites your tasks use. See [Background only Agent mode](./rpa-background-only-mode.md#network-access).
+In Full mode, no. Local System already holds every local privilege, so the installer changes no Windows rights. In Background only mode, the installer grants the service account the folders the Agent itself needs. You grant it, or the computer account, the files, shares, and sites your tasks use. See [Background only Agent mode](./rpa-background-only-mode.md#network-access).
 
 **Is there anything to configure for a silent install?**
 Only the Agent mode. `msiexec /i RPAAgent_x.y.z.msi /qn` installs a Full mode Agent. Add `AGENTMODE=BackgroundOnly` for a Background only Agent. See [Install without the interface](#4b-install-without-the-interface).
 
 **Can I change the Agent mode after installing?**
-Not with an upgrade, which always keeps the installed mode. Uninstall the RPA Agent and install it again with the other mode. Your tasks and credentials stay on the machine. See [Switch modes](./rpa-background-only-mode.md#switch-modes).
+Not with an upgrade, which always keeps the installed mode. Uninstall the RPA Agent with `msiexec /x` and `PREPAREMODECHANGE=1`, and then install it again with the other mode. An uninstall from **Programs and Features** leaves an Agent that does not start in the other mode. Your tasks and credentials stay on the machine. See [Switch modes](./rpa-background-only-mode.md#switch-modes).
 
 **Do the users that run robot tasks need local administrator rights?**
 No. Local administrator rights are required only to run the installer and apply the Windows local security policies. See [Service Accounts and Permissions](./rpa-permissions.md).

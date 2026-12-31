@@ -127,6 +127,7 @@ Collect these. A case without them will be sent back.
 5. The Windows edition of the host, and whether it is single user or multi-user.
 6. Whether the task uses an RDP login user, and whether it runs in the background or the foreground.
 7. The exact error text shown in OpCon.
+8. For an unlock or sign-in failure on a Full mode Agent, the credential provider log. See [Where the logs are](./troubleshooting-opcon-rpa.md#where-the-logs-are).
 
 ## FAQs
 
